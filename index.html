@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz - Feira de Ciências</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f0f0f0;
+    }
+
+    /* ================= PAGINA INICIAL ================= */
+    .home {
+      width: 100vw;
+      height: 100vh;
+      background-image: url('assets/img/banner_feira_ciencias.jpg');
+      background-size: cover;
+      background-position: center;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .start-btn {
+      padding: 18px 40px;
+      border: none;
+      background: #007bff;
+      color: white;
+      font-size: 22px;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+      transition: 0.3s;
+    }
+    .start-btn:hover {
+      background: #005fcc;
+    }
+
+    /* ================= PAGINA DO QUIZ ================= */
+    .quiz-page {
+      display: none;
+      width: 100vw;
+      height: 100vh;
+      background-image: url('assets/img/banner_feira_ciencias.jpg');
+      background-size: cover;
+      background-position: center;
+      filter: blur(4px);
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: -1;
+    }
+
+    .quiz-container {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 90%;
+      max-width: 600px;
+      background: rgba(255,255,255,0.9);
+      padding: 25px;
+      border-radius: 15px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.4);
+      display: none;
+    }
+
+    .answers button {
+      display: block;
+      width: 100%;
+      margin-top: 10px;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 18px;
+      cursor: pointer;
+      transition: 0.3s;
+      background: #e0e0e0;
+    }
+
+    .correct { background-color: #4CAF50 !important; color: white; animation: pop 0.4s ease; }
+    .wrong { background-color: #d9534f !important; color: white; animation: shake 0.4s ease; }
+
+    #result-screen {
+      display: none;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 90%;
+      max-width: 600px;
+      padding: 25px;
+      background: rgba(255,255,255,0.95);
+      border-radius: 15px;
+      text-align: center;
+      box-shadow: 0 0 20px rgba(0,0,0,0.4);
+    }
+
+    #restart-btn {
+      margin-top: 20px;
+      padding: 15px 30px;
+      font-size: 20px;
+      border: none;
+      border-radius: 10px;
+      background: #007bff;
+      color: white;
+      cursor: pointer;
+    }
+
+    /* result message styles */
+    #result-message.result-success { color: #166534; font-weight: 700; font-size: 22px; }
+    #result-message.result-fail { color: #7f1d1d; font-weight: 700; font-size: 22px; }
+
+    @keyframes pop { 0% { transform: scale(1); } 50% { transform: scale(1.15); } 100% { transform: scale(1); } }
+    @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  @keyframes pop { 0% { transform: scale(1); } 50% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+</style>
+</head>
+<body>
+
+  <!-- =============== PÁGINA INICIAL =============== -->
+  <div class="home" id="home">
+    <button class="start-btn" onclick="startQuiz()">Iniciar Quiz</button>
+  </div>
+
+  <!-- Fundo borrado -->
+  <div class="quiz-page" id="quiz-bg"></div>
+
+  <!-- Conteúdo do quiz -->
+  <div class="quiz-container" id="quiz-container">
+    <h2 id="question"></h2>
+    <div class="answers" id="answers"></div>
+  </div>
+
+  <!-- Tela final -->
+  <div id="result-screen">
+    <h2 id="result-message"></h2>
+    <button id="restart-btn" onclick="restartQuiz()">Tentar novamente</button>
+  </div>
+
+<script>
+const questions = [
+  { q: "Quem foi Maria Augusta Generoso Estrela?", a: ["Primeira médica formada no Brasil", "Primeira astrônoma brasileira", "Psicóloga pioneira", "Farmacêutica e educadora"] , c: 0 },
+  { q: "Em que ano ela se formou em Medicina?", a: ["1905","1881","1879","1893"], c: 1 },
+  { q: "Em qual país ela estudou para se formar?", a: ["Brasil","Estados Unidos","Portugal","França"], c: 3 },
+  { q: "O que ela promoveu na educação infantil?", a: ["Uso de computadores","Educação científica desde cedo","Robótica escolar","Ensino militar"], c: 1 },
+  { q: "Qual movimento educacional ela ajudou a difundir?", a: ["Pedagogia Waldorf","Construtivismo","Escolas Fröebel","Escola sem Partido"], c: 2 },
+  { q: "O que eram os Jardins de Infância Fröebel?", a: ["Escolas militares","Ambiente para estimular criatividade e ciência","Locais de ensino religioso","Centros de esportes"], c: 1 },
+  { q: "Além de médica, Maria Augusta também foi...", a: ["Educadora","Astrônoma","Advogada","Arquiteta"], c: 0 },
+  { q: "Qual foi um dos focos do seu trabalho médico?", a: ["Doenças tropicais","Saúde da mulher", "Cirurgia cardíaca", "Nutrição pediátrica"], c: 1 },
+  { q: "O que significa 'educando neurônios desde o século XX'?", a: ["Ela descobriu neurônios","Trabalhou com neurocirurgia","Promoveu educação desde cedo","Criou um laboratório"], c: 2 },
+  { q: "Por que ela é lembrada hoje?", a: ["Por criar vacinas","Por avanços tecnológicos","Por pioneirismo científico e educacional","Por obras literárias"], c: 2 }
+];
+
+let quizPool = [];
+let currentIndex = 0;
+let score = 0;
+
+function startQuiz() {
+  document.getElementById("home").style.display = "none";
+  document.getElementById("quiz-bg").style.display = "block";
+  document.getElementById("quiz-container").style.display = "block";
+
+  quizPool = [...questions].sort(() => Math.random() - 0.5).slice(0, 5);
+  currentIndex = 0;
+  score = 0;
+  loadQuestion();
+}
+
+function loadQuestion() {
+  const q = quizPool[currentIndex];
+  document.getElementById("question").innerText = q.q;
+
+  const answerBox = document.getElementById("answers");
+  answerBox.innerHTML = "";
+
+  q.a.forEach((ans, i) => {
+    const btn = document.createElement("button");
+    btn.innerText = ans;
+    btn.onclick = () => checkAnswer(btn, i, q.c);
+    answerBox.appendChild(btn);
+  });
+}
+
+function checkAnswer(btn, i, correct) {
+  const buttons = document.querySelectorAll('#answers button');
+
+  buttons.forEach(b => b.disabled = true);
+
+  // Restart any previous animations
+  btn.classList.remove("correct", "wrong");
+  void btn.offsetWidth; // force reflow to restart animation
+
+  if (i === correct) {
+    btn.classList.add("correct");
+    // ensure animation plays
+    btn.style.animation = 'none';
+    requestAnimationFrame(() => { btn.style.animation = 'pop 0.4s ease'; });
+    score++;
+  } else {
+    btn.classList.add("wrong");
+    // play wrong animation on clicked button
+    btn.style.animation = 'none';
+    requestAnimationFrame(() => { btn.style.animation = 'shake 0.4s ease'; });
+    // highlight correct answer after a tiny delay so shake is visible
+    setTimeout(() => {
+      const buttonsArr = Array.from(buttons);
+      if (buttonsArr[correct]) {
+        buttonsArr[correct].classList.add('correct');
+      }
+    }, 200);
+  }
+
+  setTimeout(() => {
+    currentIndex++;
+
+    if (currentIndex < quizPool.length) loadQuestion();
+    else finishQuiz();
+  }, 900);
+}
+
+function finishQuiz() {
+  document.getElementById("quiz-container").style.display = "none";
+  const resultScreenEl = document.getElementById("result-screen");
+  const resultMessageEl = document.getElementById("result-message");
+
+  // Mensagem personalizada
+  if (score === quizPool.length) {
+    resultMessageEl.innerHTML = 
+      "🎉 Parabéns! Você acertou todas as perguntas!<br>Pegue sua lembrancinha! 🎁";
+    resultMessageEl.classList.add("result-success");
+    resultMessageEl.style.animation = 'pop 0.6s ease';
+  } else {
+    resultMessageEl.innerHTML =
+      `Você acertou ${score} de ${quizPool.length} respostas.<br>Que pena! Mas valeu a experiência!`;
+    resultMessageEl.classList.add("result-fail");
+    resultMessageEl.style.animation = 'shake 0.6s ease';
+  }
+
+  resultScreenEl.style.display = "block";
+}
+
+
+function restartQuiz() {
+  document.getElementById("result-screen").style.display = "none";
+  document.getElementById("quiz-container").style.display = "none";
+  document.getElementById("quiz-bg").style.display = "none";
+  document.getElementById("home").style.display = "flex";
+}
+
+function closeReview() {
+  document.getElementById("review-page").style.display = "none";
+}
+
+function showReview() {
+  document.getElementById("review-page").style.display = "block";
+}
+
+// end replacements
+
+</script>
+  <!-- Página de revisão (senha + respostas) -->
+  <div id="review-page" style="display:none; width:100vw; height:100vh; background:white; position:absolute; top:0; left:0; padding:20px; overflow-y:auto;">
+    <h2>Revisão das Respostas</h2>
+    <div id="review-content"></div>
+    <button onclick="closeReview()" style="margin-top:20px; padding:12px 25px; font-size:18px;">Voltar</button>
+  </div>
+
+<script>
+// ========== ADICIONAR BOTÃO NA TELA INICIAL ==========
+window.addEventListener('load', () => {
+  const home = document.getElementById("home");
+  const reviewBtn = document.createElement("button");
+  reviewBtn.innerText = "Revisar Respostas";
+  reviewBtn.style.marginLeft = "20px";
+  reviewBtn.className = "start-btn";
+  reviewBtn.onclick = openPasswordPrompt;
+  home.appendChild(reviewBtn);
+});
+
+function openPasswordPrompt() {
+  const code = prompt("Digite a senha de 4 dígitos:");
+  if (code === "4545") showReview();
+  else alert("Senha incorreta!");
+}
+
+function showReview() {
+  document.getElementById("review-page").style.display = "block";
+  const box = document.getElementById("review-content");
+  box.innerHTML = "";
+
+  questions.forEach((q, index) => {
+    const div = document.createElement("div");
+    div.style.marginBottom = "20px";
+    div.innerHTML = `
+      <strong>${index + 1}. ${q.q}</strong><br>
+      <span style='color:green;'>✔ Resposta correta: ${q.a[q.c]}</span>
+    `;
+    box.appendChild(div);
+  });
+}
+
+function closeReview() {
+  document.getElementById("review-page").style.display = "none";
+}
+</script>
+</body>
+</html>
